@@ -200,6 +200,8 @@ target unternehmen-a: structured bank data is not stored there: it has no Bankbo
 
 and the health output has, for the target, `"note": "structured bank data is not stored there: it has no Bankbote app"`. Other reasons are an older app (`its Bankbote app is older and has none`), a different API (`its Bankbote app speaks API 2`) or a response that Bankbote cannot read. If the app is there and names only some of the fields, for example because a field of the same name had been created by hand, the note names the missing fields. If `ping` does not answer at all, or answers with HTTP 5xx or a redirect, the target stops for this run as with any other request.
 
+**Identifiers read from the purpose text** (end-to-end reference, mandate reference and creditor id of bookings that carry them only as `EREF+`, `MREF+` and `CRED+` in the text) reach only a target whose app names the field `bankbote_read_from_purpose`, which no released app does yet, see [Architecture](architecture.md#structured-bank-data).
+
 **Transactions that are already in ERPNext** do not get the fields afterwards: Bankbote changes no existing row, and only `transaction_id` decides whether a transaction is there. After installing the app, therefore, only the transactions that arrive afterwards carry structured bank data. If you need them on rows delivered earlier, for example on a test system, you can cancel and delete these bank transactions in ERPNext; the next run delivers them again with the fields, as far as they lie in the window (`lookback-days`, otherwise once with `backfill-from`). Reconciled rows must first be released from the reconciliation; in a production system with postings this is usually not advisable.
 
 ### Attachment or document

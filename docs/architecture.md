@@ -261,9 +261,9 @@ If the target's site has the Bankbote app, a new Bank Transaction also carries t
 
 | Field of the app | Hibiscus Server | PayPal |
 |---|---|---|
-| `bankbote_end_to_end_id` | `endtoendid`, without `NOTPROVIDED` and `NONREF` | empty |
-| `bankbote_mandate_reference` | `mandateid`, likewise | empty |
-| `bankbote_creditor_id` | `creditorid`, likewise, only for a debit | empty |
+| `bankbote_end_to_end_id` | `endtoendid`, without `NOTPROVIDED` and `NONREF`; if empty, `EREF+` of the purpose (see below) | empty |
+| `bankbote_mandate_reference` | `mandateid`, likewise; if empty, `MREF+` of the purpose | empty |
+| `bankbote_creditor_id` | `creditorid`, likewise, only for a debit; if empty, `CRED+` of the purpose, likewise only for a debit | empty |
 | `bankbote_transaction_code` | `gvcode` | empty |
 | `bankbote_transaction_code_addition` | `addkey` | empty |
 | `bankbote_purpose_code` | `purposecode` | empty |
@@ -271,7 +271,9 @@ If the target's site has the Bankbote app, a new Bank Transaction also carries t
 | `bankbote_paypal_reference_id` | empty | `paypal_reference_id` of type `TXN`, if it is not the record's own id; gross and fee row |
 | `bankbote_original_currency`, `bankbote_original_amount` | empty: no column, see [Hibiscus Server](hibiscus.md#structured-bank-data) | empty: no original amount of a record, see [PayPal](paypal.md#fields-in-erpnext) |
 
-Each value is trimmed as the source has it; an empty value is not sent, and neither is one over 140 characters, because a shortened identifier would be a different one. The end-to-end reference also stays in `reference_number`. Why Bankbote does not search the purpose itself for `EREF+` and other markers, and why it delivers the creditor id only for debits, is explained under [Hibiscus Server](hibiscus.md#structured-bank-data).
+Each value is trimmed as the source has it; an empty value is not sent, and neither is one over 140 characters, because a shortened identifier would be a different one. The end-to-end reference of the column also stays in `reference_number`; one read from the purpose does not go there. Why the creditor id is delivered only for debits is explained under [Hibiscus Server](hibiscus.md#structured-bank-data).
+
+**Identifiers read from the purpose.** Where the column is empty, Bankbote reads end-to-end reference, mandate reference and creditor id from the tags `EREF+`, `MREF+` and `CRED+` of the purpose, strictly by the structure of field 86 of MT940; a purpose or a value that does not keep to it gives nothing ([Hibiscus Server](hibiscus.md#structured-bank-data), "What Bankbote reads from the purpose itself"). The description stays as it is. Such a value must not look like one the bank delivered in its own field, so it goes to a target only together with the field `bankbote_read_from_purpose`, which names the fields whose value comes from the text, separated by `, `, for example `bankbote_mandate_reference, bankbote_creditor_id`. **The app does not have this field yet**; it is proposed as a new custom field (Data, label "Read from Purpose") and needs the maintainer's approval. Until an app names it in `ping`, Bankbote sends no value read from the purpose to any target, and the report has no note about it: the field is not missing from the app, the app is not yet asked to have it. Rows already in ERPNext do not get these values afterwards, see [Operation](operation.md#structured-bank-data).
 
 **Only to targets that have the fields.** When a document is created through the REST API, ERPNext ignores every field that the DocType does not have, without an error and with HTTP 200 (observed on a real ERPNext 16 on 2026-11-29; `ErpNextIT` shows it against ERPNext 16.61). Before the first new transaction or statement as a document, Bankbote therefore calls `bankbote.api.ping` once per target and run, and sends only the fields that the app names under `bank_transaction_fields`:
 
