@@ -8,8 +8,10 @@ import com.encircle360.oss.bankbote.source.SourceTransaction;
 import com.encircle360.oss.bankbote.source.StructuredData;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class BankTransactionMapperTest {
@@ -220,5 +222,70 @@ class BankTransactionMapperTest {
     assertThat(none)
         .isEqualTo(BankTransactionMapper.map(transaction("-1234.56", ""), ID, "Main - EX", "EUR"));
     assertThat(longest.structuredFields()).containsOnlyKeys("bankbote_end_to_end_id");
+  }
+
+  @Test
+  void sendsReferencesReadFromThePurposeOnlyToATargetThatCanMarkThemAndNamesThemThere() {
+    StructuredData data =
+        StructuredData.sepa(
+            "E2E-1",
+            "MANDATE-1",
+            "DE98ZZZ09999999999",
+            "105",
+            "",
+            "",
+            Set.of(StructuredData.Reference.END_TO_END_ID, StructuredData.Reference.CREDITOR_ID));
+    List<String> marking = new ArrayList<>(StructuredFields.FILLED);
+    marking.add(StructuredFields.READ_FROM_PURPOSE);
+
+    BankTransactionDocument unmarked =
+        BankTransactionMapper.map(
+            withStructuredData(data), ID, "Main - EX", "EUR", StructuredFields.FILLED);
+    BankTransactionDocument marked =
+        BankTransactionMapper.map(withStructuredData(data), ID, "Main - EX", "EUR", marking);
+    BankTransactionDocument partly =
+        BankTransactionMapper.map(
+            withStructuredData(data),
+            ID,
+            "Main - EX",
+            "EUR",
+            List.of(
+                StructuredFields.MANDATE_REFERENCE,
+                StructuredFields.CREDITOR_ID,
+                StructuredFields.READ_FROM_PURPOSE));
+    BankTransactionDocument fromColumns =
+        BankTransactionMapper.map(
+            withStructuredData(StructuredData.sepa("E2E-1", "", "", "105", "", "")),
+            ID,
+            "Main - EX",
+            "EUR",
+            marking);
+
+    assertThat(unmarked.structuredFields())
+        .containsExactly(
+            Map.entry("bankbote_mandate_reference", "MANDATE-1"),
+            Map.entry("bankbote_transaction_code", "105"));
+    assertThat(marked.structuredFields())
+        .containsExactly(
+            Map.entry("bankbote_end_to_end_id", "E2E-1"),
+            Map.entry("bankbote_mandate_reference", "MANDATE-1"),
+            Map.entry("bankbote_creditor_id", "DE98ZZZ09999999999"),
+            Map.entry("bankbote_transaction_code", "105"),
+            Map.entry(
+                "bankbote_read_from_purpose", "bankbote_end_to_end_id, bankbote_creditor_id"));
+    assertThat(partly.structuredFields())
+        .containsExactly(
+            Map.entry("bankbote_mandate_reference", "MANDATE-1"),
+            Map.entry("bankbote_creditor_id", "DE98ZZZ09999999999"),
+            Map.entry("bankbote_read_from_purpose", "bankbote_creditor_id"));
+    assertThat(fromColumns.structuredFields())
+        .containsExactly(
+            Map.entry("bankbote_end_to_end_id", "E2E-1"),
+            Map.entry("bankbote_transaction_code", "105"));
+    assertThat(List.of(unmarked, marked, partly))
+        .extracting(BankTransactionDocument::description, BankTransactionDocument::referenceNumber)
+        .containsOnly(
+            org.assertj.core.groups.Tuple.tuple(
+                withStructuredData(data).purpose(), withStructuredData(data).reference()));
   }
 }

@@ -301,6 +301,68 @@ class StructuredDataDeliveryTest {
   }
 
   @Test
+  void referencesReadFromThePurposeReachOnlyATargetWhoseAppCanMarkThemAndChangeNoIdentifier() {
+    List<String> marking = new ArrayList<>(FakeErpNext.APP_FIELDS);
+    marking.add(StructuredFields.READ_FROM_PURPOSE);
+    FakeErpNext marks = erp("a").withApp(1, marking).bankAccount("Main - A", A1, true);
+    FakeErpNext current = erp("b").withApp().bankAccount("Main - B", A2, true);
+    StructuredData data =
+        StructuredData.sepa(
+            "",
+            "MANDATE-11",
+            "DE98ZZZ09999999999",
+            "105",
+            "",
+            "",
+            java.util.Set.of(StructuredData.Reference.MANDATE_REFERENCE));
+    source
+        .account("1", A1)
+        .account("2", A2)
+        .booked("1", withData(structured("11", "2026-11-20", "-10.00"), data))
+        .booked("2", withData(structured("11", "2026-11-20", "-10.00"), data));
+
+    RunReport report =
+        delivery(List.of(route(A1, "a"), route(A2, "b")), client("a", marks), client("b", current))
+            .run(FROM);
+
+    ObjectNode marked = marks.transactions().getFirst();
+    ObjectNode plain = current.transactions().getFirst();
+    assertThat(marked.get(StructuredFields.MANDATE_REFERENCE).asString()).isEqualTo("MANDATE-11");
+    assertThat(marked.get(StructuredFields.READ_FROM_PURPOSE).asString())
+        .isEqualTo("bankbote_mandate_reference");
+    assertThat(plain.has(StructuredFields.MANDATE_REFERENCE)).isFalse();
+    assertThat(plain.has(StructuredFields.READ_FROM_PURPOSE)).isFalse();
+    assertThat(plain.get(StructuredFields.CREDITOR_ID).asString()).isEqualTo("DE98ZZZ09999999999");
+    assertThat(marked.get("description").asString())
+        .isEqualTo(plain.get("description").asString())
+        .isEqualTo("Invoice 11");
+    assertThat(marked.get("transaction_id").asString())
+        .isEqualTo(
+            TransactionIds.transactionId(
+                Iban.parse(A1),
+                FakeSource.transaction("11", "2026-11-20", "-10.00", "Invoice 11", ""),
+                1));
+    assertThat(report.targets()).extracting(TargetReport::note).containsOnlyNulls();
+  }
+
+  private static SourceTransaction withData(SourceTransaction transaction, StructuredData data) {
+    return new SourceTransaction(
+        transaction.id(),
+        transaction.bookingDate(),
+        transaction.valueDate(),
+        transaction.amount(),
+        transaction.pending(),
+        transaction.purpose(),
+        transaction.counterpartyName(),
+        transaction.counterpartyAccount(),
+        transaction.type(),
+        transaction.reference(),
+        transaction.bankId(),
+        transaction.identity(),
+        data);
+  }
+
+  @Test
   void aPingIsAskedOncePerTargetAndRun() {
     FakeErpNext a = erp("a").bankAccount("Main - A", A1, true);
     source.account("1", A1).booked("1", structured("11", "2026-11-20", "-10.00"));

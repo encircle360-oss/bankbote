@@ -28,6 +28,7 @@ import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -585,6 +586,90 @@ class HibiscusSourceTest {
 
     assertThat(entries.transactions().getFirst().structured())
         .isEqualTo(StructuredData.sepa("", "MANDATE-0001", "", "", "", ""));
+  }
+
+  private static final String TAGGED =
+      ",\"empfaenger_konto\":\"DE87 1234 5678 0000 0000 02\",\"customerref\":\"REF-1\","
+          + "\"zweck\":\"EREF+E2E-0042\",\"zweck2\":\"MREF+MANDATE-9999\","
+          + "\"zweck3\":\"CRED+DE98ZZZ09999999999\\nSVWZ+Insurance premium\"";
+
+  @Test
+  void readsTheSepaIdentifiersFromThePurposeOnlyWhereTheirColumnIsEmptyAndSaysWhichItRead()
+      throws SourceException {
+    server.handler(request ->
+        Response.json(
+            200,
+            "["
+                + transaction(TAGGED + ",\"mandateid\":\"MANDATE-0001\",\"gvcode\":\"105\"")
+                + "]"));
+
+    SourceTransaction read =
+        source.transactions(ACCOUNT, LocalDate.of(2026, 11, 20)).transactions().getFirst();
+
+    assertThat(read.structured())
+        .isEqualTo(
+            StructuredData.sepa(
+                "E2E-0042",
+                "MANDATE-0001",
+                "DE98ZZZ09999999999",
+                "105",
+                "",
+                "",
+                Set.of(
+                    StructuredData.Reference.END_TO_END_ID, StructuredData.Reference.CREDITOR_ID)));
+    assertThat(read.purpose())
+        .isEqualTo(
+            "EREF+E2E-0042\nMREF+MANDATE-9999\nCRED+DE98ZZZ09999999999\nSVWZ+Insurance premium");
+    assertThat(read.reference()).isEqualTo("REF-1");
+  }
+
+  @Test
+  void aCreditGetsNoCreditorIdFromItsPurposeAsItGetsNoneFromTheColumn() throws SourceException {
+    server.handler(request ->
+        Response.json(
+            200,
+            "[{\"id\":\"41\",\"konto_id\":\"3\",\"datum\":\"2026-11-25\",\"betrag\":\"25.0\","
+                + "\"zweck\":\"EREF+E2E-0042\",\"zweck2\":\"CRED+DE98ZZZ09999999999\"}]"));
+
+    assertThat(
+            source
+                .transactions(ACCOUNT, LocalDate.of(2026, 11, 20))
+                .transactions()
+                .getFirst()
+                .structured())
+        .isEqualTo(
+            StructuredData.sepa(
+                "E2E-0042", "", "", "", "", "", Set.of(StructuredData.Reference.END_TO_END_ID)));
+  }
+
+  @Test
+  void theIdentifierOfABookingDoesNotDependOnWhatIsReadFromItsPurpose() throws SourceException {
+    server.handler(request -> Response.json(200, "[" + transaction(TAGGED) + "]"));
+
+    SourceTransaction read =
+        source.transactions(ACCOUNT, LocalDate.of(2026, 11, 20)).transactions().getFirst();
+    SourceTransaction without =
+        new SourceTransaction(
+            read.id(),
+            read.bookingDate(),
+            read.valueDate(),
+            read.amount(),
+            read.pending(),
+            read.purpose(),
+            read.counterpartyName(),
+            read.counterpartyAccount(),
+            read.type(),
+            read.reference(),
+            read.bankId());
+
+    assertThat(read.structured().fromPurpose()).isNotEmpty();
+    assertThat(without.structured()).isEqualTo(StructuredData.NONE);
+    for (SourceTransaction transaction : List.of(read, without)) {
+      assertThat(
+              com.encircle360.oss.bankbote.delivery.TransactionIds.transactionId(
+                  Iban.parse(ACCOUNT.iban()), transaction, 1))
+          .isEqualTo("b1-c-abcda690c8f04838c10bba2ab6a163ab-1");
+    }
   }
 
   @Test
