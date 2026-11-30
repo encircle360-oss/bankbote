@@ -7,13 +7,16 @@ import com.encircle360.oss.bankbote.source.SourceEntries.Unreadable;
 import com.encircle360.oss.bankbote.source.SourceException;
 import com.encircle360.oss.bankbote.source.SourceTransaction;
 import com.encircle360.oss.bankbote.source.StructuredData;
+import com.encircle360.oss.bankbote.source.StructuredData.Reference;
 import com.encircle360.oss.bankbote.source.TransactionSource;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 
@@ -153,18 +156,43 @@ public final class HibiscusSource implements TransactionSource {
 
   /**
    * The columns of a booking that hold SEPA data of their own (docs/hibiscus.md, "Structured bank
-   * data"). Hibiscus fills {@code creditorid} from the creditor of a debit and the debtor of a
-   * credit in CAMT, and the JSON does not say which format a booking came in; only a debit, where
-   * both formats name the creditor, delivers it.
+   * data"), and where one of the three identifiers is empty, what the purpose names for it ("SEPA
+   * tags in the purpose"). Hibiscus fills {@code creditorid} from the creditor of a debit and the
+   * debtor of a credit in CAMT, and the JSON does not say which format a booking came in; only a
+   * debit, where both formats name the creditor, delivers it, from the column or the purpose.
    */
   private static StructuredData structured(JsonNode node, BigDecimal amount) {
+    PurposeTags.Found found =
+        PurposeTags.read(text(node, "zweck"), text(node, "zweck2"), text(node, "zweck3"));
+    Set<Reference> fromPurpose = EnumSet.noneOf(Reference.class);
+    String endToEndId =
+        column(node, "endtoendid", found.endToEndId(), Reference.END_TO_END_ID, fromPurpose);
+    String mandate =
+        column(
+            node, "mandateid", found.mandateReference(), Reference.MANDATE_REFERENCE, fromPurpose);
+    String creditor =
+        amount.signum() < 0
+            ? column(node, "creditorid", found.creditorId(), Reference.CREDITOR_ID, fromPurpose)
+            : "";
     return StructuredData.sepa(
-        HibiscusValues.identifier(text(node, "endtoendid")),
-        HibiscusValues.identifier(text(node, "mandateid")),
-        amount.signum() < 0 ? HibiscusValues.identifier(text(node, "creditorid")) : "",
+        endToEndId,
+        mandate,
+        creditor,
         text(node, "gvcode").strip(),
         text(node, "addkey").strip(),
-        text(node, "purposecode").strip());
+        text(node, "purposecode").strip(),
+        fromPurpose);
+  }
+
+  /** The identifier in its column, or when that is empty, the one from the purpose, noted. */
+  private static String column(
+      JsonNode node, String column, String inPurpose, Reference reference, Set<Reference> read) {
+    String value = HibiscusValues.identifier(text(node, column));
+    if (value.isEmpty() && !inPurpose.isEmpty()) {
+      read.add(reference);
+      return inPurpose;
+    }
+    return value;
   }
 
   private static String text(JsonNode node, String field) {

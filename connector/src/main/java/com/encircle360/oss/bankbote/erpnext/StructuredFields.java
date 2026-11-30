@@ -19,6 +19,14 @@ public final class StructuredFields {
   public static final String PAYPAL_BANK_REFERENCE_ID = "bankbote_paypal_bank_reference_id";
   public static final String PAYPAL_REFERENCE_ID = "bankbote_paypal_reference_id";
 
+  /**
+   * The names of the fields whose value the connector read from the purpose text instead of a field
+   * of the bank, separated by {@code ", "}. Not a field of the app yet, and so not in {@link
+   * #FILLED}: a target whose app does not name it gets no value read from the purpose, because it
+   * could not tell such a value from one the bank delivered in its own field.
+   */
+  public static final String READ_FROM_PURPOSE = "bankbote_read_from_purpose";
+
   /** Every field this connector fills, in the order of the app. */
   public static final List<String> FILLED =
       List.of(

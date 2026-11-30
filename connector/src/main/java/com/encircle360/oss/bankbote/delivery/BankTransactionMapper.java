@@ -5,12 +5,15 @@ import com.encircle360.oss.bankbote.erpnext.BankTransactionDocument;
 import com.encircle360.oss.bankbote.erpnext.StructuredFields;
 import com.encircle360.oss.bankbote.source.SourceTransaction;
 import com.encircle360.oss.bankbote.source.StructuredData;
+import com.encircle360.oss.bankbote.source.StructuredData.Reference;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Makes the Bank Transaction of ERPNext from a booked transaction of the source. */
 final class BankTransactionMapper {
@@ -62,9 +65,17 @@ final class BankTransactionMapper {
 
   /**
    * The values of the structured data in the fields the target holds. An empty value is left out,
-   * and so is one longer than a field of type Data: an identifier cut short would name another.
+   * and so is one longer than a field of type Data: an identifier cut short would name another. An
+   * identifier the source read from the purpose goes only to a target that holds {@link
+   * StructuredFields#READ_FROM_PURPOSE}, which then names it.
    */
   static Map<String, String> structured(StructuredData data, Collection<String> held) {
+    boolean marks = held.contains(StructuredFields.READ_FROM_PURPOSE);
+    Map<Reference, String> fields =
+        Map.of(
+            Reference.END_TO_END_ID, StructuredFields.END_TO_END_ID,
+            Reference.MANDATE_REFERENCE, StructuredFields.MANDATE_REFERENCE,
+            Reference.CREDITOR_ID, StructuredFields.CREDITOR_ID);
     Map<String, String> values = new LinkedHashMap<>();
     values.put(StructuredFields.END_TO_END_ID, data.endToEndId());
     values.put(StructuredFields.MANDATE_REFERENCE, data.mandateReference());
@@ -74,12 +85,24 @@ final class BankTransactionMapper {
     values.put(StructuredFields.PURPOSE_CODE, data.purposeCode());
     values.put(StructuredFields.PAYPAL_BANK_REFERENCE_ID, data.payPalBankReferenceId());
     values.put(StructuredFields.PAYPAL_REFERENCE_ID, data.payPalReferenceId());
+    if (!marks) {
+      data.fromPurpose().forEach(reference -> values.put(fields.get(reference), ""));
+    }
     values
         .entrySet()
         .removeIf(entry ->
             !held.contains(entry.getKey())
                 || entry.getValue().isEmpty()
                 || entry.getValue().length() > DATA_LENGTH);
+    List<String> read =
+        Stream.of(Reference.values())
+            .filter(data.fromPurpose()::contains)
+            .map(fields::get)
+            .filter(values::containsKey)
+            .toList();
+    if (!read.isEmpty()) {
+      values.put(StructuredFields.READ_FROM_PURPOSE, String.join(", ", read));
+    }
     return values;
   }
 
