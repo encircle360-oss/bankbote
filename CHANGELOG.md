@@ -6,7 +6,7 @@ All notable changes to Bankbote are documented in this file. The format follows 
 
 ### Added
 
-- **Pictures of the Reconciliation Workbench in the README**, in English and German: five pictures under `docs/bilder/` of the German page with invented data, made by `readme.mjs` in the harness (see [Pictures of the README](docs/development.md#pictures-of-the-readme)). The harness has a third waiting document, completed with a rate of 7 % and 19 % on its lines, an e-invoice of invoice 4711 in German whose data says what its print says, at two rates, a print of every sales invoice of its own, and date fields without the browser's calendar button.
+- **Pictures of the Reconciliation Workbench in the README**, in English and German: five pictures under `docs/bilder/` of the German page with invented data, cut to the page itself, made by `readme.mjs` in the harness (see [Pictures of the README](docs/development.md#pictures-of-the-readme)). The harness has a third waiting document, completed with a rate of 7 % and 19 % on its lines, an e-invoice of invoice 4711 in German whose data says what its print says, at two rates, a print of every sales invoice of its own, and date fields without the browser's calendar button.
 
 ### Fixed
 

@@ -138,7 +138,7 @@ Before the installation, the job `frappe` in `app.yml` creates the role `Bankbot
 
 ### Pictures of the README
 
-The pictures of the workbench in the README and in `README.de.md` are under `docs/bilder/`, as in the sibling apps: PNG in the light theme, the German interface, shown 280 pixels wide in a table of two columns, each with an alt text and a caption in the language of its README. They are 1600 × 1000 pixels, the width from which the document stands beside the booking, and brought down to 256 colours. `readme.mjs` in the harness makes all of them from the fixtures, deterministically: the same fixtures and the same Chromium give the same files.
+The pictures of the workbench in the README and in `README.de.md` are under `docs/bilder/`, as in the sibling apps: PNG in the light theme, the German interface, in a table of two columns, each with an alt text and a caption in the language of its README. They are taken in a window of 1600 × 1000 pixels, the width from which the document stands beside the booking, and cut to the page itself, from the title to the right edge of the panes (or to the large view where it is open), without the harness's stand-in of the desk's sidebar; so they hold more per pixel than a picture of the whole window and are shown 400 pixels wide instead of the 280 of the sibling apps. They are brought down to 256 colours. `readme.mjs` in the harness makes all of them from the fixtures, deterministically: the same fixtures and the same Chromium give the same files.
 
 ```bash
 cd bankbote/tests/workbench_harness

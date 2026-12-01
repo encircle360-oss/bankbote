@@ -1,5 +1,7 @@
-// Takes the pictures of the README from the harness: German, light, 1600 × 1000 pixels, so that the document
-// stands beside the booking, and brought down to 256 colours with pngquant. One browser, closed when the run
+// Takes the pictures of the README from the harness: German, light, in a window of 1600 × 1000 pixels, so that the
+// document stands beside the booking, cut to the page itself (or to the large view where it is open) without the
+// stand-in of the desk's sidebar and the room the desk leaves on the right, and brought down to 256 colours with
+// pngquant. One browser, closed when the run
 // ends; nothing keeps running. Writes to docs/bilder unless --out names another folder.
 //
 //   node readme.mjs [--out <folder>] [--chromium <path>] [--pngquant <path>]
@@ -52,6 +54,22 @@ async function keys(page, ...pressed) {
 	await page.waitForTimeout(600);
 }
 
+// The page itself, from its left edge to the right edge of its panes, or the large view where it is open; whole
+// pixels, so that the same page gives the same picture.
+async function picture_box(page) {
+	return page.evaluate(() => {
+		const focus = document.querySelector(".bankbote-focus");
+		if (focus) {
+			const box = focus.getBoundingClientRect();
+			return { x: Math.floor(box.left), y: Math.floor(box.top), width: Math.ceil(box.width), height: Math.ceil(box.height) };
+		}
+		const content = document.querySelector("#page-reconciliation-workbench").getBoundingClientRect();
+		const panes = document.querySelector(".bankbote-panes").getBoundingClientRect();
+		const left = Math.floor(content.left);
+		return { x: left, y: 0, width: Math.ceil(panes.right) + 16 - left, height: window.innerHeight };
+	});
+}
+
 // One picture each: the file name under docs/bilder and how the page gets there.
 const PICTURES = {
 	// A payment with one clear candidate, the matched number marked in its text, the print of the invoice beside.
@@ -92,13 +110,19 @@ await access(path.join(HERE, "dist", "fixtures.json")).catch(() => {
 await build_bundle();
 await mkdir(OUT, { recursive: true });
 const server = await serve();
-const browser = await chromium.launch({ executablePath: tool("chromium", "CHROMIUM"), headless: true });
+// Raster on the processor, in one thread, so that edges are drawn the same in every run.
+const browser = await chromium.launch({
+	executablePath: tool("chromium", "CHROMIUM"),
+	headless: true,
+	args: ["--disable-gpu", "--num-raster-threads=1", "--force-color-profile=srgb", "--disable-partial-raster"],
+});
 try {
 	const context = await browser.newContext({
 		viewport: { width: WIDTH, height: HEIGHT },
 		deviceScaleFactor: 1,
 		locale: "de",
 		colorScheme: "light",
+		reducedMotion: "reduce",
 	});
 	const page = await context.newPage();
 	page.on("pageerror", (error) => console.error(error.message));
@@ -111,7 +135,7 @@ try {
 		await run(page);
 		await page.mouse.move(WIDTH - 1, HEIGHT - 1);
 		const raw = path.join(OUT, `${name}.raw.png`);
-		await page.screenshot({ path: raw });
+		await page.screenshot({ path: raw, clip: await picture_box(page) });
 		const target = path.join(OUT, `${name}.png`);
 		execFileSync(pngquant, ["256", "--speed", "1", "--strip", "--force", "--output", target, raw]);
 		await unlink(raw);
