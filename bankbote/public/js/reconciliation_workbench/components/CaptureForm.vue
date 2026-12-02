@@ -556,7 +556,7 @@ const targets = computed(() => {
 		.map((candidate) => ({
 			doctype: candidate.doctype,
 			name: candidate.name,
-			label: `${candidate.party_name || candidate.party} · ${money(candidate.amount, currency.value)}`,
+			label: `${party_text("", candidate.party, candidate.party_label)} · ${money(candidate.amount, currency.value)}`,
 		}));
 });
 const picked = computed(() => {

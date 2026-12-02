@@ -145,7 +145,8 @@
 										v-html="FILE_ICON"
 									></button>
 									<BrandIcon class="bankbote-party-icon" :icon="candidate.icon" />
-									<span class="bankbote-party" :title="__('Party: {0}', [party_of(candidate)])">{{ party_name(candidate) }}</span>
+									<span class="bankbote-party" :title="__('Party: {0}', [party_of(candidate)])" aria-hidden="true">{{ party_name(candidate) }}</span>
+									<span class="sr-only">{{ __("Party: {0}", [party_of(candidate)]) }}</span>
 									<OpenLink
 										v-if="candidate.party_type && candidate.party"
 										:doctype="candidate.party_type"

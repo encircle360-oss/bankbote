@@ -91,7 +91,7 @@
 				:class="{ unknown: !is_known(row.suggested_party) }"
 				:title="__('Party suggested by ERPNext') + ' ' + __('(shown only, never a reason)')"
 			>
-				<span class="bankbote-one-line">{{ suggested_party }}</span>
+				<span class="bankbote-one-line" :title="__('Party: {0}', [suggested_party])">{{ suggested_party }}</span>
 				<OpenLink
 					v-if="is_known(row.suggested_party) && is_known(row.suggested_party_type)"
 					:doctype="row.suggested_party_type.value"

@@ -33,7 +33,7 @@
 					<OpenLink :doctype="in_view.doctype" :name="in_view.name" :text="in_view.name" />
 				</strong>
 				<BrandIcon :icon="in_view.icon" />
-				{{ in_view.party_name || in_view.party }}
+				{{ party_text("", in_view.party, in_view.party_label) }}
 				<strong class="bankbote-amount">{{ money(in_view.amount, currency) }}</strong>
 			</p>
 			<p class="bankbote-muted">
