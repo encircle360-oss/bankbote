@@ -216,6 +216,7 @@ class RowViewTest(TestCase):
 		self.assertEqual(value["iban"], {"known": True, "value": "DE60 1234 5678 0000 0000 03"})
 		self.assertEqual(value["counterparty"], {"known": True, "value": "Example Customer"})
 		self.assertEqual(value["suggested_party"], {"known": True, "value": "10001"})
+		self.assertEqual(value["suggested_party_label"], {"known": True, "value": "10001"})
 		self.assertEqual(
 			(value["state"], value["state_label"], value["possible_duplicate"]),
 			("open", "Not reconciled", False),
@@ -238,6 +239,34 @@ class RowViewTest(TestCase):
 		)
 		self.assertEqual(value["fields"][1]["value"], {"known": False, "value": None})
 
+	def test_the_suggested_party_is_named_with_its_id_behind_the_name_from_the_names_of_the_page(self):
+		row = data.row(party_type="Supplier", party="70404")
+		lookups = icons.Lookups(party_names={("Supplier", "70404"): "Example Parcel Ltd"})
+		value = views.row_view(row, account=data.GIRO, proposal=False, duplicate=False, lookups=lookups)
+		self.assertEqual(value["suggested_party"], {"known": True, "value": "70404"})
+		self.assertEqual(
+			value["suggested_party_label"], {"known": True, "value": "Example Parcel Ltd (70404)"}
+		)
+
+	def test_a_suggested_party_whose_name_is_its_id_or_that_is_gone_is_named_by_its_id(self):
+		row = data.row(party_type="Supplier", party="70404")
+		for names in ({("Supplier", "70404"): "70404"}, {}):
+			with self.subTest(names=names):
+				value = views.row_view(
+					row,
+					account=data.GIRO,
+					proposal=False,
+					duplicate=False,
+					lookups=icons.Lookups(party_names=names),
+				)
+				self.assertEqual(value["suggested_party_label"], {"known": True, "value": "70404"})
+
+	def test_no_suggested_party_has_an_empty_label(self):
+		value = views.row_view(
+			data.row(party_type="", party=""), account=data.GIRO, proposal=False, duplicate=False
+		)
+		self.assertEqual(value["suggested_party_label"], {"known": True, "value": ""})
+
 	def test_unknown_is_not_known_never_empty(self):
 		value = views.row_view(data.unknown_row(), account=None, proposal=False, duplicate=False)
 		for name in (
@@ -249,6 +278,7 @@ class RowViewTest(TestCase):
 			"transaction_type",
 			"suggested_party_type",
 			"suggested_party",
+			"suggested_party_label",
 		):
 			with self.subTest(name=name):
 				self.assertEqual(value[name], {"known": False, "value": None})
@@ -542,6 +572,11 @@ class PreviewTest(TestCase):
 		self.assertEqual(
 			(value["party_type"], value["party"], value["unallocated"]), ("Supplier", "70002", "48.00")
 		)
+		self.assertEqual(value["party_label"], "Example Supplier (70002)")
+		self.assertEqual(
+			[(line["party"], line["party_label"]) for line in value["lines"]],
+			[("70002", "Example Supplier (70002)"), ("", "")],
+		)
 		self.assertEqual(
 			value["notes"],
 			[
@@ -552,6 +587,13 @@ class PreviewTest(TestCase):
 				}
 			],
 		)
+
+	def test_a_party_whose_name_is_its_id_is_named_by_its_id_alone(self):
+		row = data.row(deposit=0, withdrawal=1000.0, unallocated=1000.0)
+		invoices = [data.purchase_invoice(party_name="70002")]
+		value = views.payment_preview(row, allocation.allocate(row, invoices), data.GIRO)
+		self.assertEqual(value["party_label"], "70002")
+		self.assertEqual(value["notes"][0]["params"]["party"], "70002")
 
 	def test_a_received_partial_payment_says_what_stays_outstanding(self):
 		row = data.row(unallocated=1000.0)
@@ -652,6 +694,7 @@ class AssignmentPreviewTest(TestCase):
 				"party": "10001",
 			},
 		)
+		self.assertEqual(value["party_label"], "Example Customer (10001)")
 		self.assertEqual(value["lines"], [])
 		self.assertEqual(
 			value["allocations"],
