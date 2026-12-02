@@ -2,6 +2,12 @@
 
 All notable changes to Bankbote are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each release gets a section `## [X.Y.Z] - YYYY-MM-DD`; the Release workflow copies it into the release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- **Reconciliation Workbench: the capture form pre-fills the supplier by evidence, not by the party ERPNext guessed.** ERPNext's own matching may write a party on a bank transaction from a comparison of names and of the purpose text, or pick one of several parties with the same account. The form used that party before the supplier whose bank account carries the IBAN and before the seller of the e-invoice. Now the seller of the e-invoice comes first, then the one supplier whose bank account carries the IBAN; ERPNext's party is pre-filled only where nothing speaks against it, and the form says that it is ERPNext's suggestion. Where the sources disagree, the form names the supplier of each and pre-fills the strongest, and the last invoice that fills account and tax template is that supplier's. See [What the form is filled with](docs/reconciliation.md#what-the-form-is-filled-with).
+
 ## [0.12.1] - 2026-12-02
 
 ### Fixed
