@@ -422,6 +422,14 @@ class PreviewTest(CaptureCase):
 		self.assertEqual(answer["reason"], "supplier_invoice_exists")
 		self.assertIn(booked, answer["message"])
 
+	def test_the_refusal_of_a_booked_invoice_number_names_the_supplier_with_its_id_behind_its_name(self):
+		s.purchase_invoice(50.0, bill_no="R-2027-0042", days_ago=30)
+		frappe.db.set_value("Supplier", s.SUPPLIER, "supplier_name", "Bankbote Lieferant GmbH")
+		row, documents = self.prepared()
+		answer = self.preview(row, documents)
+		self.assertEqual(answer["reason"], "supplier_invoice_exists")
+		self.assertIn(f"Bankbote Lieferant GmbH ({s.SUPPLIER})", answer["message"])
+
 	def test_a_person_without_the_right_to_write_bank_transactions_is_refused(self):
 		row, documents = self.prepared()
 		with self.assertRaises(frappe.PermissionError):

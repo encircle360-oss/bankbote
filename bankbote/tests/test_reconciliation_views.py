@@ -339,6 +339,19 @@ class DetailTest(TestCase):
 			duplicate=duplicate,
 		)
 
+	def test_a_candidate_carries_its_party_with_its_id_behind_its_name(self):
+		row = data.row()
+		for party_name, label in (("Example Customer", "Example Customer (10001)"), ("10001", "10001")):
+			with self.subTest(party_name=party_name):
+				ranked = ranking.candidates(
+					row,
+					invoices=[data.sales_invoice(party_name=party_name)],
+					vouchers=[],
+					parties=data.PARTIES,
+					settings=SETTINGS,
+				)
+				self.assertEqual(self.detail(row, ranked)["candidates"][0]["party_label"], label)
+
 	def test_candidates_with_rank_and_reasons_and_the_kinds_without_a_candidate(self):
 		row = data.row()
 		ranked = ranking.candidates(
