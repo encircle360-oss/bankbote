@@ -4,6 +4,10 @@ All notable changes to Bankbote are documented in this file. The format follows 
 
 ## [Unreleased]
 
+### Added
+
+- **Reconciliation Workbench: an early payment discount after its period is offered, and taken only when the person says so.** When a bank transaction pays an invoice less its discount after the discount's last day, the invoice is a candidate by that amount (reason `amount_equals_discounted_after_period`), and the preview shows the partial payment with the sentence that the period ended and the button **The other party accepts it: take the discount**. Pressed, the invoice is settled in full with its discount on the discount account of the rate and the VAT corrected, exactly as within the period, and the preview says that it is taken after its period. A shortfall that is no agreed discount stays a partial payment. See [After its period](docs/reconciliation.md#after-its-period).
+
 ### Fixed
 
 - **Reconciliation Workbench: a party is named by its name with its id behind it.** Where the id of a customer, supplier or employee is a number, the workbench showed the party ERPNext suggests for a bank transaction, the party of a preview and of its lines, the supplier of a captured invoice and the supplier of a refused invoice number by the id alone. Each now reads "Example Supplier (70002)", and the id alone where the name is the id or the party no longer exists; the sentences that already named a party by name and id follow the same rule. Where space is tight, in the line of a candidate, the name stands alone and the full "name (id)" is its tooltip and the text a screen reader reads; where a line is cut, the full text is its tooltip. The names of a page are read in the same query as the images of its parties.
