@@ -537,6 +537,7 @@ class PreviewTest(TestCase):
 					"credit": "0.00",
 					"party_type": "Supplier",
 					"party": "70002",
+					"party_label": "Example Supplier (70002)",
 				},
 				{
 					"account": "1220 - Giro - EX",
@@ -544,6 +545,7 @@ class PreviewTest(TestCase):
 					"credit": "1000.00",
 					"party_type": "",
 					"party": "",
+					"party_label": "",
 				},
 			],
 		)
