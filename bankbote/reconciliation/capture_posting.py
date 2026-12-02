@@ -475,7 +475,9 @@ def make_invoice(
 			"supplier_invoice_exists",
 			SUPPLIER_INVOICE_EXISTS,
 			invoice.bill_no,
-			invoice.supplier,
+			party_names.label(
+				invoice.supplier, frappe.db.get_value("Supplier", invoice.supplier, "supplier_name")
+			),
 			capturing.invoice_of_supplier(invoice.supplier, invoice.bill_no) or _(PURCHASE_INVOICE),
 		)
 	doc.insert()

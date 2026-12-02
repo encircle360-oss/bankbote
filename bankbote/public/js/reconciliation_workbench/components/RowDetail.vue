@@ -277,7 +277,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useStore } from "../store.js";
 import { KIND_KEYS } from "../keyboard.js";
 import { counter_account_df } from "../store.js";
-import { add_amounts, compare_amounts, date_text, money, sentence_text, subtract_amounts } from "../format.js";
+import { add_amounts, compare_amounts, date_text, money, party_text, sentence_text, subtract_amounts } from "../format.js";
 import { NOTHING_FOUND_NOTES, dated_after_payment, evidence_legend, evidence_marks } from "../evidence.js";
 import { candidate_dates, candidate_dates_short } from "../format.js";
 import { NAMES } from "../capture_names.js";
@@ -306,8 +306,7 @@ function is_chosen(candidate) {
 }
 
 function party_of(candidate) {
-	if (!candidate.party) return "";
-	return candidate.party_name ? `${candidate.party_name} (${candidate.party})` : candidate.party;
+	return party_text("", candidate.party, candidate.party_label);
 }
 
 // The name of the party alone; its number is in the tooltip and behind its link.

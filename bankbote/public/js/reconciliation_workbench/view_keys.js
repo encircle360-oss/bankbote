@@ -56,6 +56,7 @@ export const VIEW_KEYS = {
 		"party_type",
 		"party",
 		"party_name",
+		"party_label",
 		"reasons",
 		"weak",
 		"closeness",

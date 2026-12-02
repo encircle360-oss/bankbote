@@ -319,6 +319,7 @@ class CandidateView:
 	party_type: str
 	party: str
 	party_name: str
+	party_label: str
 	reasons: list[SentenceView]
 	weak: bool
 	closeness: int
@@ -897,6 +898,7 @@ def _candidate(
 		party_type=candidate.party_type,
 		party=candidate.party,
 		party_name=candidate.party_name,
+		party_label=party_names.label(candidate.party, candidate.party_name),
 		reasons=[_reason(reason) for reason in candidate.reasons],
 		weak=item.weak,
 		closeness=candidate.closeness,
