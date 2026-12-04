@@ -13,5 +13,5 @@ FROM ghcr.io/encircle360-oss/hibiscus-server:2.12.4-1@sha256:14b5f7061c4d0a434d2
 
 # ERPNext 16 with the German apps, of which the suite installs only ERPNext, and its Redis as the site
 # test of erpnext_germanized runs them.
-FROM ghcr.io/encircle360-oss/erpnext_germanized:16.61.0-7@sha256:44110603297a5962f10d98d0f1c3c832d9b56b54557753d1993effff5aeab8a5 AS erpnext
+FROM ghcr.io/encircle360-oss/erpnext_germanized:16.61.0-28@sha256:ad65a024156efc8f9e3071826c8e0c0b837b6d40bf2cac5c36b8c4128edb2b94 AS erpnext
 FROM redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881 AS redis
