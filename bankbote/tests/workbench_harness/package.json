@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "esbuild": "0.14.54",
-    "playwright-core": "1.65.2",
+    "playwright-core": "1.66.0",
     "vue": "3.5.47"
   }
 }
