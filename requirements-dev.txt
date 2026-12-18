@@ -1,8 +1,8 @@
-coverage==7.17.5
+coverage==7.18.0
 pre-commit==4.7.0
 pytest==9.2.0
 pytest-cov==7.1.0
-ruff==0.17.6
+ruff==0.17.7
 zizmor==1.33.1
 # The PDF library of Frappe 16 (its pyproject.toml pins the same version); the tests build PDFs with embedded XML
-pypdf==7.1.1
+pypdf==7.3.1
