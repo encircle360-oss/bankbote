@@ -30,7 +30,7 @@ repos:
       - id: shellcheck
 
   - repo: https://github.com/AleksaC/hadolint-py
-    rev: v2.15.1
+    rev: v2.16.1
     hooks:
       - id: hadolint
         files: '^connector/Containerfile$'
@@ -38,7 +38,7 @@ repos:
 
   # The Frappe app, with the settings of pyproject.toml: tabs, 110 characters, double quotes.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: ['--fix']
